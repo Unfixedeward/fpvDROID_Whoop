@@ -54,7 +54,7 @@ void places() {
     all.insert(p);
   }
   SAME(all.size(), 3u);
-  CHECK(config_folder().ends_with("fpvDROID"));
+  CHECK(config_folder().ends_with("HoverWhoop"));
   CHECK(log_file().starts_with(config_folder()));
 
   const std::optional<int64_t> here = free_bytes(downloads_folder());
@@ -458,7 +458,7 @@ void process() {}
 // This program once more, in a process of its own that keeps its log in that folder: its exit code.
 unsigned run_logged(const char *self, const fs::path &folder, const char *what) {
 #if defined(_WIN32)
-  SetEnvironmentVariableW(L"FPVDROID_CONFIG", (folder / "fpvDROID").c_str());
+  SetEnvironmentVariableW(L"FPVDROID_CONFIG", (folder / "HoverWhoop").c_str());
   SetEnvironmentVariableW(L"FPVDROID_LOG", nullptr);
   std::string line = "\"" + std::string(self) + "\" --log " + what;
   STARTUPINFOA s{};
@@ -487,24 +487,24 @@ void log_and_crash(const char *self) {
 #if defined(_WIN32) || defined(__linux__)
   const fs::path folder = fs::temp_directory_path() / "fpvdroid-log-test";
   const auto log = [&](const char *name) {
-    std::ifstream f(folder / "fpvDROID" / name, std::ios::binary);
+    std::ifstream f(folder / "HoverWhoop" / name, std::ios::binary);
     return std::string((std::istreambuf_iterator<char>(f)), {});
   };
   const auto has = [](const std::string &text, const char *what) { return text.find(what) != std::string::npos; };
   remove_folder(folder);
   fs::create_directories(folder);
   SAME(run_logged(self, folder, "first"), 0u);
-  CHECK(has(log("fpvdroid.log"), "says first") && log("fpvdroid.log.1").empty());
+  CHECK(has(log("hoverwhoop.log"), "says first") && log("hoverwhoop.log.1").empty());
   SAME(run_logged(self, folder, "second"), 0u);
-  CHECK(has(log("fpvdroid.log"), "says second") && has(log("fpvdroid.log.1"), "says first"));
+  CHECK(has(log("hoverwhoop.log"), "says second") && has(log("hoverwhoop.log.1"), "says first"));
 
   CHECK(run_logged(self, folder, "crash") != 0);
-  const std::string crash = log("fpvdroid.log");
+  const std::string crash = log("hoverwhoop.log");
   CHECK(has(crash, "says crash") && has(crash, "desk_platform_tests"));
   CHECK(has(crash, "crash: signal 11") || has(crash, "crash: exception 0xc0000005 at desk_platform_tests.exe+0x"));
   for (const char *where : {"throw", "throw-in-a-thread"}) {
     CHECK(run_logged(self, folder, where) != 0);
-    const std::string thrown = log("fpvdroid.log");
+    const std::string thrown = log("hoverwhoop.log");
     CHECK(has(thrown, ": thrown"));
     CHECK(has(thrown, "crash: signal 6") || has(thrown, "crash: exception 0xe06d7363") || has(thrown, "crash: abort"));
     if (g_failed) std::fprintf(stderr, "---- %s\n%s", where, thrown.c_str());

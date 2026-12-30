@@ -18,10 +18,14 @@ Kind kind(bool hdzero) { return hdzero ? Kind::Hdz : Kind::Analog; }
 }  // namespace
 
 struct NativeEngine::Impl {
-  Impl(Screen &s, Recorder &r)
+  Impl(Screen &s, Recorder &r, std::function<bool(const Frame &)> l)
       : screen(s),
         recorder(r),
-        radio([this](const Frame &f) { screen.post(f); },
+        look(std::move(l)),
+        radio(
+              [this](const Frame &f) {
+                if (!look || look(f)) screen.post(f);
+              },
               [this](const Frame &f, PictureBuffer &p) { recorder.keep(f, p); },
               FallbackRule::Computer),  // (its USB loses blocks all the time, but few: fallback_policy.h)
         font([this] {  // (a bitmap of 1.3 MB: not on the thread that makes the window)
@@ -33,11 +37,13 @@ struct NativeEngine::Impl {
 
   Screen &screen;
   Recorder &recorder;
+  const std::function<bool(const Frame &)> look;
   Radio radio;
   std::thread font;
 };
 
-NativeEngine::NativeEngine(Screen &screen, Recorder &recorder) : _i(std::make_unique<Impl>(screen, recorder)) {}
+NativeEngine::NativeEngine(Screen &screen, Recorder &recorder, std::function<bool(const Frame &)> look)
+    : _i(std::make_unique<Impl>(screen, recorder, std::move(look))) {}
 NativeEngine::~NativeEngine() { close(); }
 
 // ---- the adapter ----

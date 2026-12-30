@@ -29,7 +29,7 @@ SessionCore::SessionCore(Engine &engine, Recorder &recorder, SettingsStore &sett
 SessionCore::~SessionCore() = default;
 
 void SessionCore::start() {
-  _engine.log("start, fpvDROID " + app_version() + " " + app_commit() + ", " + _system.system_line());
+  _engine.log("start, HoverWhoop " + app_version() + " " + app_commit() + ", " + _system.system_line());
   _engine.set_picture(_settings.get());
   _engine.set_signal(_settings.get());
   show_view();

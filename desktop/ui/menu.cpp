@@ -46,6 +46,8 @@ struct Menu::Impl {
   SettingsStore &store;
   Actions &on;
 
+  PilotPage pilot_page;
+  DronePage drone_page;
   ChannelPage channel;
   SpectrumPage spectrum;
   ViewPage view;
@@ -82,7 +84,7 @@ struct Menu::Impl {
     if (was == Tab::Signal) {
       AppState none;
       WindowInfo window;
-      Context c{none, window, store, on, s};
+      Context c{none, window, store, on, s, nullptr};
       signal.leave(c);
     }
     if (was == Tab::Spectrum) on.spectrum_shown(false);  // (a sweep under way ends with it)
@@ -235,7 +237,8 @@ void Menu::Impl::body(Context &c, const Box &at) {
   // nor does the page's top
   Box all = at.from(dp(kRail)).upto(dp(kMargin));
   if (all.w < dp(kLeastPage)) return;
-  if (c.state.setup != SetupNeeded::None) {
+  const bool own = tab == Tab::Pilot || tab == Tab::Drone;  // (those do without the adapter)
+  if (c.state.setup != SetupNeeded::None && !own) {
     const float taken = setup_card(c, all) + dp(kMargin);
     all.y += taken, all.h -= taken;
   }
@@ -249,6 +252,8 @@ void Menu::Impl::body(Context &c, const Box &at) {
   card(all);
   const Box page = all.in(dp(1));
   switch (tab) {
+    case Tab::Pilot: return pilot_page.draw(c, page);
+    case Tab::Drone: return drone_page.draw(c, page);
     case Tab::Channel: return channel.draw(c, page, whole);
     case Tab::Spectrum: return spectrum.draw(c, page, whole);
     case Tab::View: return view.draw(c, page);
@@ -274,9 +279,10 @@ Rect Menu::stage(int width, int height, float scale) const {
 void Menu::build(const AppState &state, const WindowInfo &window, int width, int height) {
   Impl &i = *_i;
   i.tell_shown();
-  Context c{state, window, i.store, i.on, i.store.get()};
+  Context c{state, window, i.store, i.on, i.store.get(), pilot};
   i.channel.hear(state);
-  const Status status = status_of(state, window);
+  Status status = status_of(state, window);
+  if (pilot && pilot->state()->practice) status = {Tone::Live, "Practice", "", ""};  // (the adapter has no part in it)
   const float scale = core().scale, w = static_cast<float>(width), h = static_cast<float>(height);
   set_dialog_words(tr(Txt::cancel), tr(Txt::save));
 

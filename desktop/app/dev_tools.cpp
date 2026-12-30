@@ -147,7 +147,7 @@ struct Save {
 // The folder that dev_folder() makes, there or not; "": the system names none for downloads.
 fs::path dev_folder_path(const SystemPorts &system) {
   const std::string downloads = system.downloads_folder();
-  return downloads.empty() ? fs::path() : (path_of(downloads) / "fpvDROID").make_preferred();
+  return downloads.empty() ? fs::path() : (path_of(downloads) / "HoverWhoop").make_preferred();
 }
 
 // "Downloads\fpvDROID", of the folder as dev_folder() gives it.
@@ -242,7 +242,7 @@ Kept keep_text(const SystemPorts &system, const std::string &name, const std::st
 std::string logs_text(const Settings &s, const SystemPorts &system) {
   const std::string log = system.log_file(), home = home_folder();
   const std::string log_name = utf8_of(path_of(log).filename());
-  std::string text = "fpvDROID " + app_version() + " " + app_commit() + ", " + system.system_line() + "\n";
+  std::string text = "HoverWhoop " + app_version() + " " + app_commit() + ", " + system.system_line() + "\n";
   text += "saved " + time_words("%Y-%m-%d %H:%M:%S %z") + "\n";
   text += "settings: " + settings_words(s) + "\n";
   // (a path that some call cannot take is a likely fault on Windows, and does not show in "~")

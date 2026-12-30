@@ -1,7 +1,7 @@
 // What Windows shows of the program: its icon (mac/icon.py makes it) and its version. CMakeLists.txt fills in the @...@.
 #include <windows.h>
 
-1 ICON "@CMAKE_CURRENT_SOURCE_DIR@/windows/fpvdroid.ico"
+1 ICON "@CMAKE_CURRENT_SOURCE_DIR@/windows/hoverwhoop.ico"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION @VERSION_COMMAS@,0
@@ -13,11 +13,11 @@ BEGIN
   BEGIN
     BLOCK "040904b0"
     BEGIN
-      VALUE "FileDescription", "fpvDROID"
-      VALUE "ProductName", "fpvDROID"
+      VALUE "FileDescription", "HoverWhoop"
+      VALUE "ProductName", "HoverWhoop (a modified fpvDROID)"
       VALUE "FileVersion", "@FPVDROID_VERSION@"
       VALUE "ProductVersion", "@FPVDROID_VERSION@ (@FPVDROID_COMMIT@)"
-      VALUE "OriginalFilename", "fpvdroid.exe"
+      VALUE "OriginalFilename", "HoverWhoop.exe"
       VALUE "LegalCopyright", "GPL-2.0-only"
     END
   END

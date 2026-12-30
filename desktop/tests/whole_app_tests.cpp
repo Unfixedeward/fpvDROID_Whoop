@@ -426,8 +426,8 @@ std::vector<fs::path> files(const fs::path &in, const std::string &ending) {
   std::sort(all.begin(), all.end());
   return all;
 }
-std::vector<fs::path> clips() { return files(g_folder / "videos" / "fpvDROID", ".mp4"); }
-std::vector<fs::path> dev(const std::string &ending) { return files(g_folder / "downloads" / "fpvDROID", ending); }
+std::vector<fs::path> clips() { return files(g_folder / "videos" / "HoverWhoop", ".mp4"); }
+std::vector<fs::path> dev(const std::string &ending) { return files(g_folder / "downloads" / "HoverWhoop", ending); }
 
 // ------------------------------------------------------------------------------------------------ the cases
 
@@ -966,7 +966,7 @@ int main(int argc, char **argv) {
     // (a capture under way: its zip lacks its end alone, and the radio's account of it says where. The next start ends it)
     const size_t halves = dev(".part").size(), ends_later = k.use == closed_capturing ? 1 : 0;
     if (halves != ends_later || dev(".json").size() != ends_later ||
-        !files(g_folder / "videos" / "fpvDROID", ".part").empty())
+        !files(g_folder / "videos" / "HoverWhoop", ".part").empty())
       well = false, std::printf("  half a file was left behind, or no capture for the next start to end\n");
     if (!well) std::printf("  FAILED\n");
     ran++, failed += !well;

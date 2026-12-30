@@ -174,7 +174,7 @@ struct Stand {
   // Rolls the page until the control is in it, from a place that has no control of its own.
   const Core::Control *show(const std::string &id, int nth = 0) {
     for (int i = 0; i < 60; i++) {
-      const Core::Control *c = find(id, nth), *rail = find(raw(Txt::tab_channel)), *last = find(raw(Txt::tab_dvr));
+      const Core::Control *c = find(id, nth), *rail = find("Autopilot"), *last = find(raw(Txt::tab_dvr));
       const Core::Control *edge = find("edge");  // (drawn after the page)
       if (!c || !rail || host.dialog_open() || c <= last || (edge && c >= edge)) return c;
       const float top = rail->y + 4 * scale, bottom = static_cast<float>(h) - 14 * scale;
@@ -282,10 +282,11 @@ void the_rail() {
   const Txt tabs[] = {Txt::tab_channel, Txt::tab_spectrum, Txt::tab_view,
                       Txt::tab_picture, Txt::tab_signal,   Txt::tab_dvr};
   // in that order, down the menu's left side
-  for (int i = 1; i < kTabs; i++) CHECK(d.find(tabs[i])->y > d.find(tabs[i - 1])->y);
+  CHECK(d.find("Drone")->y > d.find("Autopilot")->y && d.find(tabs[0])->y > d.find("Drone")->y);
+  for (int i = 1; i < kTabs - 2; i++) CHECK(d.find(tabs[i])->y > d.find(tabs[i - 1])->y);
   d.click(Txt::tab_spectrum);
   SAME(d.took(), Calls{"spectrum on"});
-  SAME(d.s().tab, 1);
+  SAME(d.s().tab, 3);
   d.click(Txt::tab_spectrum);  // (it is there already)
   SAME(d.took(), Calls{});
   d.click(Txt::tab_dvr);
@@ -294,7 +295,7 @@ void the_rail() {
   SAME(d.took(), Calls{});
   // by the keyboard, and from the window's shortcuts
   CHECK(d.type(str(Txt::tab_picture), Key::Enter));
-  SAME(d.s().tab, 3);
+  SAME(d.s().tab, 5);
   d.menu.show_tab(Tab::Spectrum);
   SAME(d.took(), Calls{"spectrum on"});
   d.settle();

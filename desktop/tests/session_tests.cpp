@@ -624,7 +624,7 @@ void the_systems_folders_are_asked_for_on_a_worker_and_the_adapter_does_not_wait
 // The zip of a capture that the app was closed in the middle of is in the downloads folder: the next start ends it.
 void a_capture_left_by_the_run_before_is_saved_at_the_start() {
   Bench b;
-  const std::filesystem::path in = std::filesystem::path(b.system.folder.path()) / "Downloads" / "fpvDROID";
+  const std::filesystem::path in = std::filesystem::path(b.system.folder.path()) / "Downloads" / "HoverWhoop";
   std::filesystem::create_directories(in);
   const std::string zip = utf8_of(in / "rec-20261225-045903.zip");
   std::fputs("samples", Zip::begin(zip, "rec-20261225-045903.pk48").get());

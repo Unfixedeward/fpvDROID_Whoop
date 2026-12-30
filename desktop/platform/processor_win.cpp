@@ -48,15 +48,21 @@ ProcessorLook look_at_processor() {
     struct {
       LONGLONG others[3], made, user, kernel;
     } t;
+#if defined(__MINGW32__)  // (whose header names them)
+    t.made = p.CreateTime.QuadPart, t.user = p.UserTime.QuadPart, t.kernel = p.KernelTime.QuadPart;
+    const HANDLE parent = p.InheritedFromUniqueProcessId;
+#else
     static_assert(sizeof t == sizeof p.Reserved1);
     std::memcpy(&t, p.Reserved1, sizeof t);
+    const PVOID parent = p.Reserved2;
+#endif
     const double used = static_cast<double>(t.user + t.kernel) * 1e-7;
     const auto pid = static_cast<unsigned long>(reinterpret_cast<ULONG_PTR>(p.UniqueProcessId));
     constexpr unsigned long kIdle = 0, kWindows = 4;  // (the latter is Windows' own work, in no program)
     if (pid == kIdle)
       look.idle = used;
     else if (pid != kWindows && p.ImageName.Buffer)
-      look.programs.push_back({pid, static_cast<unsigned long>(reinterpret_cast<ULONG_PTR>(p.Reserved2)),
+      look.programs.push_back({pid, static_cast<unsigned long>(reinterpret_cast<ULONG_PTR>(parent)),
                                static_cast<uint64_t>(t.made), name_of(p.ImageName), used});
     if (!p.NextEntryOffset) break;
     at += p.NextEntryOffset;

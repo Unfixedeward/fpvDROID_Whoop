@@ -31,6 +31,7 @@ struct NumberQuestion {
   std::function<std::string(const std::string &)> save;
   std::string other;       // a third button's words ("": none)
   std::function<void()> on_other;
+  bool words = false;      // no number at all: a name, anything that can be typed
 };
 void ask_number(NumberQuestion q);
 

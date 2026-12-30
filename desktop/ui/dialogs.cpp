@@ -74,8 +74,10 @@ constexpr Type kHeading{16.5f, true}, kMessage{13.5f}, kEntry{16};
 constexpr float kPad = 22, kRow = 42, kButtons = 38;
 
 int digits(ImGuiInputTextCallbackData *d) {
+  const NumberQuestion &q = *static_cast<const NumberQuestion *>(d->UserData);
+  if (q.words) return d->EventChar < 32;
   if (d->EventChar >= '0' && d->EventChar <= '9') return 0;
-  if (*static_cast<const bool *>(d->UserData) && (d->EventChar == '.' || d->EventChar == ',')) {
+  if (q.decimal && (d->EventChar == '.' || d->EventChar == ',')) {
     d->EventChar = '.';
     return 0;
   }
@@ -185,7 +187,7 @@ void draw_dialogs(Core &c) {
       list->AddRectFilled({field.x, field.y}, {field.right(), field.bottom()}, skin::kFill, dp(12));
       const bool entered = ImGui::InputText(
           "##typed", d.typed, sizeof d.typed,
-          ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCharFilter, digits, &d.number.decimal);
+          ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCharFilter, digits, &d.number);
       const bool typing = ImGui::IsItemActive();
       ImGui::PopStyleVar();
       ImGui::PopFont();

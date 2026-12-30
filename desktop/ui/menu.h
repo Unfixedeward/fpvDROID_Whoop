@@ -17,6 +17,8 @@
 
 namespace kp::desk {
 
+struct PilotPort;
+
 // What the window knows and the session does not.
 struct WindowInfo {
   bool fullscreen = false;
@@ -61,6 +63,8 @@ public:
   // The system's dialog for another folder for the clips: what was chosen goes to save_clips_in(). Not set: the DVR tab
   // only says where they are.
   std::function<void()> on_pick_clips_folder;
+  // The autopilot, for its two tabs and what is over the picture. Not set: they say that there is none. Outlives the menu.
+  PilotPort *pilot = nullptr;
 
 private:
   struct Impl;

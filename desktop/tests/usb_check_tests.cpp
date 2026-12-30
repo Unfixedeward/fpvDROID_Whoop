@@ -119,7 +119,7 @@ const Adapter kAdapter{2, "9.2.3", 0x0bda, 0xb812, 4, Adapter::Access::Ok, "WinU
 struct Bench {
   fs::path home =
       fs::temp_directory_path() / path_of("fpvdroid usb Größe 測試 " + std::to_string(std::random_device()()));
-  fs::path folder = home / "Downloads" / "fpvDROID";
+  fs::path folder = home / "Downloads" / "HoverWhoop";
   int64_t now = 5'000'000;
   FakeEngine engine;
   HandWorker worker;
@@ -132,11 +132,11 @@ struct Bench {
   explicit Bench(LinkState at = LinkState::Running) {
     link.state = at;
     fs::create_directories(home / "Downloads");
-    std::ofstream(home / "fpvdroid.log", std::ios::binary) << "12:00:00.000 I a line\r\n";  // (as Windows has it)
+    std::ofstream(home / "hoverwhoop.log", std::ios::binary) << "12:00:00.000 I a line\r\n";  // (as Windows has it)
     SystemPorts p;
     p.now_ms = [this] { return now; };
     p.downloads_folder = [this] { return utf8(home / "Downloads"); };
-    p.log_file = [this] { return utf8(home / "fpvdroid.log"); };
+    p.log_file = [this] { return utf8(home / "hoverwhoop.log"); };
     p.system_line = [] { return std::string("Windows 11 26300, a processor"); };
     p.list_adapters = [this] { return adapters; };
     check = std::make_unique<UsbCheck>(
@@ -218,11 +218,11 @@ struct Bench {
     CHECK(like(s.file, "fpvdroid-usb-check-\\d{8}-\\d{6}\\.txt"));
     said = s.words;
     const std::string text = get(folder / path_of(s.file));
-    CHECK(text.starts_with("fpvDROID USB check, 20"));
+    CHECK(text.starts_with("HoverWhoop USB check, 20"));
     const size_t second = text.find('\n') + 1;
     SAME(text.substr(second, text.find('\n', second) - second), said);
     CHECK(has(text, "\nWindows 11 26300, a processor\n"));
-    CHECK(has(text, "\nsettings: ") && has(text, "\n==== fpvdroid.log ====\n12:00:00.000 I a line\n"));
+    CHECK(has(text, "\nsettings: ") && has(text, "\n==== hoverwhoop.log ====\n12:00:00.000 I a line\n"));
     return text;
   }
 };
@@ -271,7 +271,7 @@ void a_link_that_carries_40() {
   SAME(b.over, 1);  // the app has the radio back at once, and the report is saved meanwhile
   const std::string text = b.report();
   SAME(b.said, both_good() + " The USB link carries 40 MS/s.");
-  CHECK(like(text.substr(0, text.find('\n')), "fpvDROID USB check, \\d{8}-\\d{6}"));
+  CHECK(like(text.substr(0, text.find('\n')), "HoverWhoop USB check, \\d{8}-\\d{6}"));
   SAME(figures(text, "Measured"), (Cells{"60.0 s", "60.0 s"}));
   SAME(figures(text, "Data received"), (Cells{"100%", "100%"}));
   SAME(figures(text, "Blocks lost"), (Cells{"0 of 292968", "0 of 146484"}));

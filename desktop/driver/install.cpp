@@ -7,6 +7,19 @@
 
 #include <cstdio>
 
+#if defined(__MINGW32__)
+// MinGW's newdev has everything but this one: it is asked for by name.
+static BOOL WINAPI uninstall_driver(HWND parent, LPCWSTR inf, DWORD flags, PBOOL reboot) {
+  using Call = BOOL(WINAPI *)(HWND, LPCWSTR, DWORD, PBOOL);
+  static const auto call = reinterpret_cast<Call>(reinterpret_cast<void *>(
+      GetProcAddress(LoadLibraryExW(L"newdev.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32), "DiUninstallDriverW")));
+  if (call) return call(parent, inf, flags, reboot);
+  SetLastError(ERROR_PROC_NOT_FOUND);
+  return FALSE;
+}
+#define DiUninstallDriverW uninstall_driver
+#endif
+
 namespace kp::desk::driver {
 
 Request parse(int argc, const wchar_t *const *argv) {

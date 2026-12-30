@@ -286,7 +286,7 @@ void a_capture_is_in_its_zip() {
     if (dev.state().capture != DevState::Capture::Saved) std::fprintf(stderr, "  %s\n", dev.state().words.c_str());
   }
   std::vector<fs::path> files;
-  for (const auto &f : fs::directory_iterator(home / "fpvDROID")) files.push_back(f.path());
+  for (const auto &f : fs::directory_iterator(home / "HoverWhoop")) files.push_back(f.path());
   CHECK(files.size() == 1);
   const std::string zip = files.empty() ? "" : kp::desk::read_file(kp::desk::utf8_of(files[0])).value_or("");
   const auto field = [&](size_t at, int bytes) {

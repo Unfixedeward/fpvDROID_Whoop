@@ -27,10 +27,10 @@ using namespace kp::desk;
 namespace {
 
 #if defined(FPVDROID_SIM)
-constexpr const char *kName = "fpvdroid_sim", *kSettings = "/settings_sim.json";
+constexpr const char *kName = "hoverwhoop_sim", *kSettings = "/settings_sim.json";
 constexpr auto kPorts = simulated_ports;
 #else
-constexpr const char *kName = "fpvdroid", *kSettings = "/settings.json";
+constexpr const char *kName = "hoverwhoop", *kSettings = "/settings.json";
 constexpr auto kPorts = system_ports;
 #endif
 
@@ -86,6 +86,9 @@ int main(int argc, char **argv) {
 
   SystemPorts system = kPorts();
   auto settings = std::make_unique<SettingsStore>(config_folder() + kSettings);
+  // The first start is on R4: that is where the drone sends that this was made for
+  if (!settings->get().channel_mhz)
+    if (const auto r4 = channel_named("R4")) settings->update([&](Settings &s) { choose_typed(s, *r4); });
   if (const auto ch = channel_named(command.channel)) settings->update([&](Settings &s) { choose_typed(s, *ch); });
 
   const std::string why = run_app(command, std::move(settings), std::move(system), one);

@@ -16,6 +16,7 @@
 #include "app/state.h"
 #include "app/text.h"
 #include "menu.h"
+#include "pilot_port.h"
 #include "widgets.h"
 
 namespace kp::desk::pages {
@@ -27,6 +28,7 @@ struct Context {
   SettingsStore &store;
   Actions &on;
   Settings s;  // as they are now, with what was changed in this frame
+  PilotPort *pilot = nullptr;
   void set(const std::function<void(Settings &)> &change) {
     store.update(change);
     s = store.get();
@@ -108,6 +110,28 @@ struct Head {
   std::optional<int> model;    // ... of DJI's
   void draw(ui::Page &p, const Settings &s);
 };
+
+// HoverWhoop's own two
+class PilotPage {
+public:
+  void draw(Context &c, const ui::Box &at);
+
+private:
+  bool _checks = true, _tuning = false;
+};
+class DronePage {
+public:
+  void draw(Context &c, const ui::Box &at);
+
+private:
+  bool _parts = true, _betaflight = false;
+};
+// How the autopilot stands, in a few words: for the tab's head and over the picture
+struct PilotWords {
+  Tone tone = Tone::Idle;
+  std::string headline, detail;
+};
+PilotWords pilot_words(const pilot::PilotState &s, const pilot::PilotConfig &c);
 
 class ChannelPage {
 public:

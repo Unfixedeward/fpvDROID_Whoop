@@ -96,10 +96,10 @@ std::string user_dir(const std::string &text, const std::string &name, const std
 }
 
 std::string config_folder() {
-  static const std::string path = made(config_home() + "/fpvDROID");
+  static const std::string path = made(config_home() + "/HoverWhoop");
   return path;
 }
-std::string log_file() { return config_folder() + "/fpvdroid.log"; }
+std::string log_file() { return config_folder() + "/hoverwhoop.log"; }
 std::string videos_folder() { return named_folder("XDG_VIDEOS_DIR", "Videos"); }
 std::string downloads_folder() { return named_folder("XDG_DOWNLOAD_DIR", "Downloads"); }
 

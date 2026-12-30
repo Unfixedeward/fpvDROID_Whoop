@@ -44,7 +44,7 @@ std::wstring known_folder(const KNOWNFOLDERID &id) {
 std::wstring config_path() {
   static const std::wstring path = [] {
     const wchar_t *other = _wgetenv(L"FPVDROID_CONFIG");  // (the tests' own, for one that writes a log)
-    const std::wstring s = other && *other ? other : known_folder(FOLDERID_RoamingAppData) + L"\\fpvDROID";
+    const std::wstring s = other && *other ? other : known_folder(FOLDERID_RoamingAppData) + L"\\HoverWhoop";
     CreateDirectoryW(s.c_str(), nullptr);
     return s;
   }();
@@ -54,7 +54,7 @@ std::wstring config_path() {
 }  // namespace
 
 std::string config_folder() { return utf8(config_path()); }
-std::string log_file() { return utf8(config_path() + L"\\fpvdroid.log"); }
+std::string log_file() { return utf8(config_path() + L"\\hoverwhoop.log"); }
 std::string videos_folder() { return utf8(known_folder(FOLDERID_Videos)); }
 std::string downloads_folder() { return utf8(known_folder(FOLDERID_Downloads)); }
 
@@ -113,7 +113,7 @@ void place_of(const void *at, char *text, size_t n) {
 }
 
 void write_dump(EXCEPTION_POINTERS *e) {
-  const std::wstring path = config_path() + L"\\fpvdroid.dmp";
+  const std::wstring path = config_path() + L"\\hoverwhoop.dmp";
   const HANDLE f =
       CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
   if (f == INVALID_HANDLE_VALUE) return;
@@ -136,6 +136,13 @@ void log_stack(void *const *frames, int n) {
 // The words of a C++ exception that nobody caught: it comes to the handler below as Windows' exception 0xe06d7363, with
 // the object and a list of the types it can be caught as, at offsets from the module (the compiler's ehdata.h).
 const char *words_of(const EXCEPTION_RECORD &r) {
+#if defined(__MINGW32__)
+  // Built with MinGW the app's own exceptions are not of this kind: these are other modules', made by Microsoft's compiler.
+  // (A graphics driver's, that it catches itself: Intel's for Arc throws some while the device is made.) Their what() is
+  // not where this compiler looks for it, so they are left alone.
+  (void)r;
+  return nullptr;
+#else
   if (r.ExceptionCode != 0xe06d7363 || r.NumberParameters < 4 || !r.ExceptionInformation[2]) return nullptr;
   const auto base = reinterpret_cast<const char *>(r.ExceptionInformation[3]);
   const auto *thrown = reinterpret_cast<const int32_t *>(r.ExceptionInformation[2]);  // [3]: the list
@@ -147,6 +154,7 @@ const char *words_of(const EXCEPTION_RECORD &r) {
       return reinterpret_cast<const std::exception *>(r.ExceptionInformation[1] + type[2])->what();
   }
   return nullptr;
+#endif
 }
 
 LONG WINAPI on_crash(EXCEPTION_POINTERS *e) {
@@ -188,7 +196,7 @@ LONG WINAPI on_crash(EXCEPTION_POINTERS *e) {
 
 // Kept of every C++ exception as it is thrown, for on_abort: by then it can no longer be asked for its words.
 thread_local char t_thrown[200] = "";
-LONG WINAPI on_throw(EXCEPTION_POINTERS *e) {
+[[maybe_unused]] LONG WINAPI on_throw(EXCEPTION_POINTERS *e) {
   if (const char *words = words_of(*e->ExceptionRecord)) std::snprintf(t_thrown, sizeof t_thrown, "%s", words);
   return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -209,7 +217,7 @@ void on_abort(int) {
 // otherwise. FPVDROID_LOG=- leaves it alone, for a run from a terminal.
 void open_log() {
   if (const char *e = std::getenv("FPVDROID_LOG"); e && std::string(e) == "-") return;
-  const std::wstring path = config_path() + L"\\fpvdroid.log";
+  const std::wstring path = config_path() + L"\\hoverwhoop.log";
   // Where the last one cannot be put aside, another fpvDROID is writing it: this one's lines go in between.
   const bool aside = MoveFileExW(path.c_str(), (path + L".1").c_str(), MOVEFILE_REPLACE_EXISTING) ||
                      GetLastError() == ERROR_FILE_NOT_FOUND;
@@ -227,7 +235,9 @@ void windows_dlls_only() { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32
 void process_starts() {
   open_log();
   SetUnhandledExceptionFilter(on_crash);
+#if !defined(__MINGW32__)
   AddVectoredExceptionHandler(1, on_throw);
+#endif
   std::signal(SIGABRT, on_abort);
   ULONG guarantee = 64 << 10;  // room to say so when the stack has run out (this thread's)
   SetThreadStackGuarantee(&guarantee);
@@ -269,7 +279,7 @@ void keep_screen_on(bool on) {
   const std::lock_guard lock(m);
   if (on == is_on) return;
   if (request == INVALID_HANDLE_VALUE) {
-    wchar_t why[] = L"fpvDROID shows live video";
+    wchar_t why[] = L"HoverWhoop shows live video";
     REASON_CONTEXT c{};
     c.Version = POWER_REQUEST_CONTEXT_VERSION;
     c.Flags = POWER_REQUEST_CONTEXT_SIMPLE_STRING;

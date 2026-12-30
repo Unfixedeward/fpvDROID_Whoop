@@ -138,7 +138,7 @@ struct FakeEngine : Engine {
 struct Bench {
   fs::path home =
       fs::temp_directory_path() / path_of("fpvdroid dev Größe 測試 " + std::to_string(std::random_device()()));
-  fs::path folder = home / "Downloads" / "fpvDROID", log = home / "config" / "fpvdroid.log";
+  fs::path folder = home / "Downloads" / "HoverWhoop", log = home / "config" / "hoverwhoop.log";
   int64_t now = 5'000'000;
   std::optional<int64_t> free = 500'000'000'000;
   std::function<void()> on_free;  // the folder has been made, and is asked for its room
@@ -243,7 +243,7 @@ void a_capture_is_one_zip_of_the_samples_and_what_goes_with_them() {
   put(b.log, "12:00:00.000 I status: watch 5760.0 MHz\n");
   SAME(b.dev->state().capture, Capture::Idle);
   b.start(2, false);
-  SAME(b.dev->state().folder, utf8_of(fs::path("Downloads/fpvDROID").make_preferred()));
+  SAME(b.dev->state().folder, utf8_of(fs::path("Downloads/HoverWhoop").make_preferred()));
   SAME(b.engine.captures(), size_t(1));
   SAME(b.engine.asked.back().seconds, 2.0);
   const std::string name = b.engine.name();
@@ -293,8 +293,8 @@ void a_capture_is_one_zip_of_the_samples_and_what_goes_with_them() {
     CHECK(files[0].second == FakeEngine::samples() && files[2].second == FakeEngine::samples());
     const auto meta = Json::parse(files[1].second);
     CHECK(meta && (*meta)["pk48"].str() == name + ".pk48");
-    CHECK(files[3].second.starts_with("fpvDROID " + app_version() + " " + app_commit()));
-    CHECK(has(files[3].second, "==== fpvdroid.log ====\n12:00:00.000 I status: watch"));
+    CHECK(files[3].second.starts_with("HoverWhoop " + app_version() + " " + app_commit()));
+    CHECK(has(files[3].second, "==== hoverwhoop.log ====\n12:00:00.000 I status: watch"));
   }
   SAME(b.engine.said.back(), "dev: " + name + ".zip saved, 0 MB");
 }
@@ -469,7 +469,7 @@ void the_folder_is_only_asked_for_on_a_worker() {
   SAME(b.worker.jobs.size(), size_t(1));
   b.worker.work();
   SAME(b.engine.captures(), size_t(1));
-  SAME(b.dev->state().folder, utf8_of(fs::path("Downloads/fpvDROID").make_preferred()));
+  SAME(b.dev->state().folder, utf8_of(fs::path("Downloads/HoverWhoop").make_preferred()));
   const std::string name = b.captured();
   // taken back before the folder has answered: the radio is never asked
   b.dev->start_capture(5, true);
@@ -656,7 +656,7 @@ void captures_left_by_a_run_that_was_closed_are_saved_at_the_next_start() {
     return has(l, "rec-20260101-120000 was never ended: deleted");
   }));
   SAME(b.dev->state().capture, Capture::Idle);  // (it is not this run's capture)
-  SAME(b.dev->state().folder, utf8_of(fs::path("Downloads/fpvDROID").make_preferred()));
+  SAME(b.dev->state().folder, utf8_of(fs::path("Downloads/HoverWhoop").make_preferred()));
 }
 
 // Whoever never makes one gets no folder for them: each start only looks.
@@ -665,7 +665,7 @@ void looking_for_captures_left_makes_no_folder() {
   b.dev->finish_left();
   b.worker.work();
   CHECK(!fs::exists(b.folder));
-  SAME(b.dev->state().folder, utf8_of(fs::path("Downloads/fpvDROID").make_preferred()));
+  SAME(b.dev->state().folder, utf8_of(fs::path("Downloads/HoverWhoop").make_preferred()));
 }
 
 // One that still cannot be saved is left again without a word to the user.
@@ -702,17 +702,17 @@ void saving_the_logs_writes_one_text_file() {
   CHECK(std::regex_match(files[0], std::regex("fpvdroid-log-\\d{8}-\\d{6}\\.txt")));
   SAME(b.dev->state().logs, "Saved " + files[0] + " in " + b.dev->state().folder);
   const std::string text = get(b.folder / files[0]);
-  CHECK(text.starts_with("fpvDROID " + app_version() + " " + app_commit() +
+  CHECK(text.starts_with("HoverWhoop " + app_version() + " " + app_commit() +
                          ", Windows 11 26300, a processor, 64 GB\nsaved 20"));
   CHECK(has(text, "\nsettings: channel_mhz=5760, band=F, "));
-  CHECK(has(text, "\n\n==== fpvdroid.log ====\n12:00:00.000 I status: watch 5760.0 MHz\n\n"));
-  CHECK(text.ends_with("\n==== fpvdroid.log.1: the run before ====\n11:00:00.000 I the last line, cut off\n"));
+  CHECK(has(text, "\n\n==== hoverwhoop.log ====\n12:00:00.000 I status: watch 5760.0 MHz\n\n"));
+  CHECK(text.ends_with("\n==== hoverwhoop.log.1: the run before ====\n11:00:00.000 I the last line, cut off\n"));
 }
 
 void a_log_that_is_not_there_is_none() {
   Bench b;
   const std::string text = logs_text(Settings(), b.ports());
-  CHECK(has(text, "==== fpvdroid.log ====\n(none)\n") && has(text, "the run before ====\n(none)\n"));
+  CHECK(has(text, "==== hoverwhoop.log ====\n(none)\n") && has(text, "the run before ====\n(none)\n"));
 }
 
 void a_long_log_is_cut_to_its_end_at_a_line() {
@@ -722,7 +722,7 @@ void a_long_log_is_cut_to_its_end_at_a_line() {
   put(b.log, log + "the end\n");
   const std::string text = logs_text(Settings(), b.ports());
   CHECK(text.size() > (8u << 20) - 100 && text.size() < (8u << 20) + 4000);
-  const size_t from = text.find("==== fpvdroid.log ====\n(the first 4 MB left out)\nline ");
+  const size_t from = text.find("==== hoverwhoop.log ====\n(the first 4 MB left out)\nline ");
   CHECK(from != std::string::npos);
   CHECK(has(text, " of a long one\nthe end\n\n==== "));
 }

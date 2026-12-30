@@ -67,7 +67,7 @@
 
     <!-- ######################################################################## the desktop's own -->
     <!-- the window's title, and the status line's words while there is nothing to say -->
-    <string name="app_name" translatable="false">fpvDROID</string>
+    <string name="app_name" translatable="false">HoverWhoop</string>
     <string name="menu_show">Show menu</string>
     <string name="menu_hide">Hide menu</string>
     <string name="open_folder">Open folder</string>

@@ -12,9 +12,12 @@
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <future>
 #include <mutex>
 #include <optional>
+#include <sstream>
 #include <thread>
 #include <tuple>
 #include <utility>
@@ -33,11 +36,15 @@
 #include "frame.h"
 #include "log.h"
 #include "native_engine.h"
+#include "pilot/service.h"
+#include "pilot/store.h"
 #include "platform/platform.h"
 #include "record/recorder.h"
 #include "shots.h"
+#include "ui/dialogs.h"
 #include "ui/host.h"
 #include "ui/menu.h"
+#include "ui/pilot_port.h"
 #include "ui/sdl_input.h"
 
 namespace kp::desk {
@@ -77,10 +84,10 @@ std::string as_shown(std::string path) {
   return path;
 }
 
-// The folder chosen in the system's dialog, which may outlive the window
+// The folder chosen in the system's dialog, which may outlive the window; and the Betaflight backup chosen in another
 struct Picked {
   std::mutex m;
-  std::string folder;
+  std::string folder, backup;
 };
 
 class AppWindow {
@@ -127,6 +134,9 @@ private:
   void frame(double now);
   void wake();  // any thread
   void pick_clips_folder();
+  void pick_backup();
+  void read_backup(const std::string &file);
+  void practice(bool on);
 
   const Command _command;
   std::shared_ptr<SettingsStore> _settings;
@@ -144,9 +154,15 @@ private:
   // each uses those before it, and goes first
   std::unique_ptr<Screen> _screen;
   std::unique_ptr<Recorder> _recorder;
+  std::unique_ptr<pilot::PilotStore> _pilot_store;
+  std::unique_ptr<pilot::PilotService> _pilot;
+  std::atomic<bool> _practice{false};
   std::unique_ptr<NativeEngine> _engine;
   std::unique_ptr<Session> _session;
   std::unique_ptr<BusWatch> _bus;
+  PilotPort _port;
+  std::shared_ptr<const pilot::PilotState> _pilot_state;
+  uint64_t _pilot_told = 0;  // the store's revision the service has
   std::unique_ptr<Menu> _menu;
 
   int _w = 0, _h = 0;  // px
@@ -185,7 +201,31 @@ std::string AppWindow::open() {
   _screen = std::make_unique<Screen>(_command.shots.empty() ? Screen::Factory(make_display) : _shots.factory(),
                                      present_thread_starts);
   _recorder = make_recorder();
-  _engine = std::make_unique<NativeEngine>(*_screen, *_recorder);
+  _pilot_store = std::make_unique<pilot::PilotStore>(config_folder() + "/hover.txt");
+  _pilot = std::make_unique<pilot::PilotService>(pilot::PilotService::Hooks{
+      [this](const uint8_t *px, int w, int h) {
+        const double t = now_s();
+        _screen->post(Frame{.data = px, .width = w, .height = h, .y0 = 0, .y1 = h, .times = {t, t}});
+      },
+      [this] { wake(); }, [](const std::string &line) { KP_LOGI("%s", line.c_str()); },
+      [this] { return _system.downloads_folder() + "/HoverWhoop"; },
+      [this](double roll, double lean) {
+        _pilot_store->update([&](pilot::PilotConfig &c) { c.pilot.level_roll = roll, c.pilot.level_lean = lean; });
+        wake();
+      },
+      [] {
+        const char *base = SDL_GetBasePath();
+        if (!base) return std::string();
+        const std::string path = std::string(base) + "Pocket SD card/FIRMWARE/pocket-2.12.6.bin";
+        std::error_code ec;
+        return std::filesystem::is_regular_file(std::filesystem::path(std::u8string(path.begin(), path.end())), ec) ? path : std::string();
+      }});
+  // Each finished picture goes to the autopilot first. While it practises, the screen is the practice drone's
+  _engine = std::make_unique<NativeEngine>(*_screen, *_recorder, [this](const Frame &f) {
+    if (_practice) return false;
+    if (f.finished()) _pilot->picture(f.data, f.width, f.height, pilot::PilotService::now());
+    return true;
+  });
   SystemPorts system = _system;
 #if defined(__linux__)
   system.keep_screen_on = [this](bool on) { _hold_screen = on, wake(); };
@@ -195,8 +235,20 @@ std::string AppWindow::open() {
   _menu = std::make_unique<Menu>(*_settings, *_session);
   _menu->on_fullscreen = [this](bool on) { _want_full = on; };
   _menu->on_pick_clips_folder = [this] { pick_clips_folder(); };
+  _port.state = [this] { return _pilot->state(); };
+  _port.get = [this] { return _pilot_store->get(); };
+  _port.set = [this](const std::function<void(pilot::PilotConfig &)> &f) { _pilot_store->update(f), _dirty = true; };
+  _port.hold = [this] { _pilot->hold(); };
+  _port.land = [this] { _pilot->land(); };
+  _port.release = [this] { _pilot->release(); };
+  _port.put_scripts = [this] { _pilot->put_scripts(); };
+  _port.open_flights = [this] { _session->open_dev_folder(); };
+  _port.practice = [this](bool on) { practice(on); };
+  _port.import_backup = [this] { pick_backup(); };
+  _menu->pilot = &_port;
+  _pilot->run(true);
   _folders = std::async(std::launch::async, [videos = _system.videos_folder, downloads = _system.downloads_folder] {
-    return std::pair(as_shown(videos() + "/fpvDROID"), as_shown(downloads() + "/fpvDROID"));
+    return std::pair(as_shown(videos() + "/HoverWhoop"), as_shown(downloads() + "/HoverWhoop"));
   });
 
   SDL_AddEventWatch(watch, this);
@@ -214,7 +266,7 @@ std::string AppWindow::open() {
 }
 
 bool AppWindow::make_window() {
-  SDL_SetAppMetadata("fpvDROID", app_version().c_str(), "fpvdroid");  // (on Linux also what the desktop knows it by)
+  SDL_SetAppMetadata("HoverWhoop", app_version().c_str(), "hoverwhoop");  // (on Linux also what the desktop knows it by)
   SDL_SetHint(SDL_HINT_WINDOWS_ERASE_BACKGROUND_MODE, "never");
   SDL_SetHint(SDL_HINT_VIDEO_METAL_AUTO_RESIZE_DRAWABLE, "0");  // (display_metal.mm does, on the thread that draws)
 #if defined(__linux__)
@@ -329,6 +381,7 @@ void AppWindow::end() {
   }).detach();
   const double t0 = now_s();
   _one.going();
+  if (_pilot) _practice = false, _pilot->practice(false, false), _pilot->run(false);  // (first: the pilot has his sticks again)
   if (_recorder) _recorder->stop();  // (the rules do it too, but their thread may be in a call that does not come back)
   if (_window) {
     keep_place();
@@ -356,6 +409,8 @@ void AppWindow::end() {
   _menu.reset();
   _session.reset();
   _engine.reset();
+  _pilot.reset();
+  _pilot_store.reset();
   _recorder.reset();
   _screen.reset();
   _input.reset();
@@ -399,6 +454,12 @@ void AppWindow::tick() {
   _in_tick = true;
   const double now = now_s();
   if (auto s = _session->state(); s != _state) _state = std::move(s), _dirty = true;
+  if (auto s = _pilot->state(); s != _pilot_state) _pilot_state = std::move(s), _dirty = true;
+  if (const uint64_t r = _pilot_store->revision(); r != _pilot_told) {
+    _pilot_told = r;
+    const pilot::PilotConfig c = _pilot_store->get();
+    _pilot->set_settings(c.pilot), _pilot->set_drone(c.drone);
+  }
   if (now >= _poll_t + kPollS) poll(now);
   if (_typed.look(now)) _dirty = true;
   if (_info.typed != _typed.text()) _info.typed = _typed.text(), _dirty = true;
@@ -438,12 +499,15 @@ void AppWindow::poll(double now) {
   if (!(_info == was)) _dirty = true;
   if (_one.asked_to_show()) show();
   keep_place();
-  std::string folder;
+  std::string folder, backup;
   {
     const std::lock_guard l(_picked->m);
-    folder.swap(_picked->folder);
+    folder.swap(_picked->folder), backup.swap(_picked->backup);
   }
   if (!folder.empty()) _menu->save_clips_in(folder);
+  if (!backup.empty()) read_backup(backup);
+  if (const std::string said = _pilot->notice(); !said.empty()) ui::notice(said, 8), _dirty = true;
+  _pilot_store->save_if_due();
   if (const uint64_t r = _settings->revision(); r != _titled) {
     _titled = r;
     _dirty = true;  // (it may be the rules that changed them)
@@ -550,6 +614,13 @@ void AppWindow::on_key(const SDL_KeyboardEvent &k) {
     return;
   }
   _dirty = true;
+  if (k.key == SDLK_SPACE) {  // hover, then land
+    const auto s = _pilot->state();
+    if (s->phase == pilot::Phase::Holding) _pilot->land();
+    else if (s->phase == pilot::Phase::Manual && (s->practice || (s->pocket == pilot::PocketState::Ready && !s->radio.has_switch))) _pilot->hold();
+    return;
+  }
+  if (k.key == SDLK_BACKSPACE && _pilot->state()->phase != pilot::Phase::Manual) return _pilot->release();
   if (k.key == SDLK_ESCAPE) {
     if (_typed.give_up()) return;
     if (is_full()) return full_screen(false);
@@ -653,6 +724,41 @@ void AppWindow::keep_place() {
     s.fullscreen = now.fullscreen, s.maximized = now.maximized;
     s.window_x = now.window_x, s.window_y = now.window_y, s.window_w = now.window_w, s.window_h = now.window_h;
   });
+}
+
+// Practice: the picture is the simulated drone's while it lasts, and the adapter's again after
+void AppWindow::practice(bool on) {
+  const bool was = _practice;
+  if (on) _practice = true;
+  _pilot->practice(on, _pilot_store->get().practice_pocket);
+  if (!on) _practice = false;
+  if (was && !on) _screen->clear();
+  _dirty = true;
+}
+
+void AppWindow::pick_backup() {
+  static constexpr SDL_DialogFileFilter kKinds[] = {{"Betaflight backup", "txt;diff;dump;cli"}, {"All files", "*"}};
+  SDL_ShowOpenFileDialog(
+      [](void *data, const char *const *paths, int) {
+        const std::unique_ptr<std::shared_ptr<Picked>> p(static_cast<std::shared_ptr<Picked> *>(data));
+        if (!paths) KP_LOGW("app: no dialog for a file: %s", SDL_GetError());
+        if (!paths || !paths[0]) return;
+        const std::lock_guard l((*p)->m);
+        (*p)->backup = paths[0];
+      },
+      new std::shared_ptr<Picked>(_picked), _window, kKinds, 2, nullptr, false);
+}
+
+void AppWindow::read_backup(const std::string &file) {
+  std::ifstream in(std::filesystem::path(std::u8string(file.begin(), file.end())), std::ios::binary);
+  std::ostringstream text;
+  text << in.rdbuf();
+  pilot::Imported r;
+  if (!in) r.why = "That file can't be read.";
+  else _pilot_store->update([&](pilot::PilotConfig &c) { r = pilot::import_betaflight(text.str(), c.drone); });
+  _port.import_failed = !r.ok;
+  _port.imported = r.ok ? r.notes : std::vector<std::string>{r.why};
+  _dirty = true;
 }
 
 // The system's own dialog for a folder. It answers once, when it is done, on whichever thread; poll() takes it up.

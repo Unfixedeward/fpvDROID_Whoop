@@ -97,7 +97,7 @@ struct Threaded {
       folders.pass();
       return folder.path() + "/Downloads";
     };
-    p.log_file = [this] { return folder.path() + "/fpvdroid.log"; };
+    p.log_file = [this] { return folder.path() + "/hoverwhoop.log"; };
     p.system_line = [] { return std::string("a test's system"); };
     p.free_bytes = [](const std::string &) { return std::optional<int64_t>(50'000'000'000); };
     p.open_folder = p.open_url = [](const std::string &) { return true; };

@@ -448,7 +448,7 @@ struct FakeSystem {
   bool opens = true;
 
   std::string videos() const { return folder.path() + "/Videos"; }
-  std::string clips() const { return videos() + "/fpvDROID"; }
+  std::string clips() const { return videos() + "/HoverWhoop"; }
 
   SystemPorts ports() {
     SystemPorts p;
@@ -487,7 +487,7 @@ struct FakeSystem {
       folders++;
       return folder.path() + "/Downloads";
     };
-    p.log_file = [this] { return folder.path() + "/fpvdroid.log"; };
+    p.log_file = [this] { return folder.path() + "/hoverwhoop.log"; };
     p.system_line = [] { return std::string("a test's system"); };
     p.free_bytes = [this](const std::string &) {
       frees++;

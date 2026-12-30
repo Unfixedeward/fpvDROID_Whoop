@@ -12,8 +12,8 @@ namespace kp::desk {
 enum class Tone { Idle, Busy, Live, Warn, Error };
 
 // The menu's tabs, in the rail's order.
-enum class Tab { Channel, Spectrum, View, Picture, Signal, Dvr };
-constexpr int kTabs = 6;
+enum class Tab { Pilot, Drone, Channel, Spectrum, View, Picture, Signal, Dvr };
+constexpr int kTabs = 8;
 
 // What the decoder has locked to: an analog standard, or the HDZero modes of one raster and rate (RadioStatus.kt VideoStd).
 enum class VideoStd { Ntsc, Pal, Hdz720p60, Hdz540p90, Hdz540p60, Hdz1080p30 };

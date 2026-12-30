@@ -174,6 +174,20 @@ void tab_sign(Tab t, float x, float y, Colour c) {
     l->AddRect(at(x0, y0), at(x1, y1), c, radius * u, wide);
   };
   switch (t) {
+    case Tab::Pilot:  // a drone over the ground: it stays where it is
+      l->AddCircle(at(-6, -4), 3.4f * u, c, 0, wide);
+      l->AddCircle(at(6, -4), 3.4f * u, c, 0, wide);
+      line({at(-2.6f, -4), at(2.6f, -4)});
+      line({at(-8, 8), at(8, 8)});
+      line({at(0, 0), at(0, 4.5f)});
+      break;
+    case Tab::Drone:  // from above: four props and what joins them
+      for (const float sx : {-1.f, 1.f})
+        for (const float sy : {-1.f, 1.f}) {
+          l->AddCircle(at(6.2f * sx, 5.6f * sy), 3.3f * u, c, 0, wide);
+          line({at(3.7f * sx, 3.3f * sy), at(0, 0)});
+        }
+      break;
     case Tab::Channel:  // a television with its two rods
       frame(-9.5f, -4, 9.5f, 9, 3);
       line({at(-4.5f, -9), at(0, -4.4f), at(4.5f, -9)});
@@ -209,10 +223,14 @@ void tab_sign(Tab t, float x, float y, Colour c) {
 }  // namespace
 
 bool tab_button(Tab which, const Box &at, bool chosen) {
-  static constexpr Txt kNames[kTabs] = {Txt::tab_channel, Txt::tab_spectrum, Txt::tab_view,
-                                        Txt::tab_picture, Txt::tab_signal,   Txt::tab_dvr};
-  const std::string name = tr(kNames[static_cast<int>(which)]);
-  const Touch t = touch(raw(kNames[static_cast<int>(which)]), at);
+  static constexpr Txt kNames[] = {Txt::tab_channel, Txt::tab_spectrum, Txt::tab_view,
+                                   Txt::tab_picture, Txt::tab_signal,   Txt::tab_dvr};
+  constexpr int kOwn = static_cast<int>(Tab::Channel);  // (HoverWhoop's, before those)
+  static_assert(sizeof kNames / sizeof kNames[0] + kOwn == kTabs);
+  const std::string name = which == Tab::Pilot   ? "Autopilot"
+                           : which == Tab::Drone ? "Drone"
+                                                 : tr(kNames[static_cast<int>(which) - kOwn]);
+  const Touch t = touch(static_cast<int>(which) < kOwn ? name : raw(kNames[static_cast<int>(which) - kOwn]), at);
   if (chosen) fill(at, skin::kTabRadius, skin::kFillStrong);
   else if (t.hovered || t.pressed) fill(at, skin::kTabRadius, skin::white(t.pressed ? 28 : 14));
   const Colour c = chosen || t.hovered ? skin::kText : skin::kText2;

@@ -76,7 +76,7 @@ std::string words_of(const Adapter &a) {
 // rate's figures side by side and what happened when. In English whatever the app's language is, but for the words.
 std::string report_text(const std::string &words, const std::vector<RateCheck> &rates, const std::vector<Event> &events,
                         const std::string &saved, const SystemPorts &system) {
-  std::string text = "fpvDROID USB check, " + saved + "\n" + words + "\n\n" + system.system_line() + "\n";
+  std::string text = "HoverWhoop USB check, " + saved + "\n" + words + "\n\n" + system.system_line() + "\n";
   const std::vector<Adapter> adapters = system.list_adapters();
   for (const Adapter &a : adapters) text += "Adapter: " + words_of(a) + "\n";
   if (adapters.empty()) text += "Adapter: none plugged in\n";

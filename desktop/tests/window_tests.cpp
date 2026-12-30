@@ -94,13 +94,13 @@ void choosing() {
 
 void titles() {
   Settings s;
-  SAME(window_title(s), "fpvDROID");
+  SAME(window_title(s), "HoverWhoop");
   choose_typed(s, *channel_named("R4"));
-  SAME(window_title(s), "fpvDROID · R4");
+  SAME(window_title(s), "HoverWhoop · R4");
   s.hdzero = true;
-  SAME(window_title(s), "fpvDROID · HDZero R4");
+  SAME(window_title(s), "HoverWhoop · HDZero R4");
   s.hdzero = false, s.channel_mhz = 5895;
-  SAME(window_title(s), "fpvDROID · 5895 MHz");
+  SAME(window_title(s), "HoverWhoop · 5895 MHz");
 }
 
 // ---- where the window goes ----

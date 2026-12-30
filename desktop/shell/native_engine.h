@@ -2,6 +2,7 @@
 // the Android app has in native/jni/fpvdroid_jni.cpp, with that file's rules: a clip ends before a call that sends the
 // picture elsewhere, and the screen is cleared after it.
 #pragma once
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -13,7 +14,8 @@ namespace kp::desk {
 
 class NativeEngine final : public Engine {
 public:
-  NativeEngine(Screen &screen, Recorder &recorder);  // both outlive it
+  // look: offered every frame before the screen has it, on the thread that decodes; false: the screen is not to have it
+  NativeEngine(Screen &screen, Recorder &recorder, std::function<bool(const Frame &)> look = {});  // both outlive it
   ~NativeEngine() override;
 
   std::string usb3_switch(const Adapter &a) override;

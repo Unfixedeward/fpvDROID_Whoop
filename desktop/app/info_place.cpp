@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <numeric>
 
 #include "text.h"
@@ -31,7 +32,7 @@ std::string share_words(double share) {
 std::string offset_words(double mhz) {
   const long tenths = std::lround(mhz * 10);
   const std::string sign = tenths > 0 ? "+" : tenths < 0 ? "\u2212" : "\u00B1";
-  return sign + fill_in("%.1f", {static_cast<double>(std::labs(tenths)) / 10});
+  return sign + fill_in("%.1f", {static_cast<double>(std::abs(tenths)) / 10});
 }
 
 std::vector<InfoFigure> info_figures(const WatchInfo *info, InfoDetail detail) {

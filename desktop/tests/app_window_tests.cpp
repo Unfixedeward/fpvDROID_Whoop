@@ -175,7 +175,7 @@ void use(SettingsStore &s, const std::string &name) {
   std::string title;
   CHECK(wait_for([&] {
     on_main([&] { title = SDL_GetWindowTitle(window()); });
-    return title == "fpvDROID · A2";
+    return title == "HoverWhoop · A2";
   }));
 
   // the menu: M hides it and shows it, Esc shows it and never hides it
@@ -188,9 +188,9 @@ void use(SettingsStore &s, const std::string &name) {
   CHECK(is([](const Settings &x) { return !x.menu_open; }));
   key(SDLK_ESCAPE);
   CHECK(is([](const Settings &x) { return x.menu_open; }));
-  key(SDLK_3, kHeld);
+  key(SDLK_5, kHeld);
   CHECK(is([](const Settings &x) { return x.tab == int(Tab::View); }));
-  key(SDLK_M), key(SDLK_6, kHeld);  // (a tab opens it)
+  key(SDLK_M), key(SDLK_8, kHeld);  // (a tab opens it)
   CHECK(is([](const Settings &x) { return x.tab == int(Tab::Dvr) && x.menu_open; }));
   const InfoDetail info = s.get().info_detail;
   key(SDLK_I);

@@ -160,6 +160,44 @@ void Overlay::draw(Context &c, const Status &status, const Box &stage, bool menu
     set_dialog_place(notices);
   }
 
+  // ---- the autopilot: what it follows, and how it stands ----
+  if (c.pilot) {
+    const auto s = c.pilot->state();
+    const pilot::PilotConfig cfg = c.pilot->get();
+    const bool live = s->practice || c.state.locked;
+    if (cfg.show_points && live && picture.w > dp(200)) {
+      for (const pilot::TrackedPoint &q : s->points)
+        dot(picture.x + static_cast<float>(q.at.u) * picture.w, picture.y + static_cast<float>(q.at.v) * picture.h, 5,
+            q.agrees ? skin::alpha(skin::kAccent, 190) : skin::alpha(skin::kWarn, 170));
+    }
+    const PilotWords w = pilot_words(*s, cfg);
+    const bool speaks = s->phase != pilot::Phase::Manual || s->ready || (!s->why.empty() && s->phase_s < 8);
+    if (speaks && picture.w > dp(200)) {
+      constexpr Type kBig{17, true};
+      const float words_w = std::ceil(text_width(w.headline, kBig)), wide = words_w + dp(16 + 14 + 16), high = dp(38);
+      const Box at{std::round(picture.x + picture.w / 2 - wide / 2), std::round(picture.y + dp(14)), wide, high};
+      fill(at, 19, skin::rgba(10, 12, 15, 205));
+      outline(at, 19, skin::alpha(tone_colour(w.tone), 150), 1.5f);
+      dot(at.x + dp(19), at.cy(), 9, tone_colour(w.tone));
+      text(at.from(dp(31)), w.headline, kBig, skin::kText);
+      if (s->phase == pilot::Phase::Manual && !s->why.empty() && !s->ready)
+        text_over_picture({picture.x, at.bottom() + dp(4), picture.w, dp(22)}, s->why, kSaysHead, skin::kText, Align::Middle);
+    }
+    // where it is, of where it was told to stay: a square of two metres, seen from above
+    if (s->phase == pilot::Phase::Holding || s->phase == pilot::Phase::Landing) {
+      const float side = dp(92);
+      const Box at{picture.x + picture.w / 2 - side / 2, picture.y + picture.h - side - dp(14), side, side};
+      fill(at, 14, skin::rgba(10, 12, 15, 165));
+      outline(at, 14, skin::white(46));
+      const float m = side / 2;
+      fill({at.cx() - 0.5f, at.y + dp(10), 1, side - dp(20)}, 0, skin::white(50));
+      fill({at.x + dp(10), at.cy() - 0.5f, side - dp(20), 1}, 0, skin::white(50));
+      ring(at.cx(), at.cy(), 92 / 2.f, skin::white(50));
+      const float x = std::clamp(static_cast<float>(s->estimate.right), -0.92f, 0.92f), y = std::clamp(static_cast<float>(s->estimate.forward), -0.92f, 0.92f);
+      dot(at.cx() + x * m, at.cy() - y * m, 11, tone_colour(w.tone));
+    }
+  }
+
   // a channel's name as it is typed
   if (!c.window.typed.empty()) {
     const float w = std::ceil(text_width(c.window.typed, kTyped)) + dp(18), wide = w + 2 * dp(18), h = dp(60);

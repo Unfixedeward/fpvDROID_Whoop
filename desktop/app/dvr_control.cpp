@@ -68,7 +68,7 @@ void DvrControl::carry_out(const DvrRule::Order &o) {
 std::string DvrControl::folder(const Settings &s) const {
   if (!s.dvr_folder.empty()) return s.dvr_folder;
   if (!_videos) _videos = _system.videos_folder();  // (a clip before the session has said: not without a folder)
-  return _videos->empty() ? "" : *_videos + "/fpvDROID";
+  return _videos->empty() ? "" : *_videos + "/HoverWhoop";
 }
 
 void DvrControl::count() {
