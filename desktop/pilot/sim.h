@@ -9,6 +9,7 @@
 
 #include "autopilot.h"
 #include "camera.h"
+#include "course.h"
 #include "drone.h"
 
 namespace kp::pilot {
@@ -45,6 +46,13 @@ public:
   bool on_ground() const { return _ground; }
   double volts() const;
 
+  // ---- loops to fly through ----
+  // Theirs are the axes of the course: x to the wall, y right, z down from the floor, and it begins at x 0, y 0. They are
+  // not in its picture yet. A tube that is touched stops the motors.
+  void set_course(Course c) { _course = std::move(c), _passed.clear(), _crashed = -1; }
+  const std::vector<Crossing> &passed() const { return _passed; }  // each loop flown through, in order
+  int crashed() const { return _crashed; }                         // into which loop; -1: none
+
   // ---- what is said of it ----
   // The angles the flight controller sends, as they arrive; false: none new
   bool angles(double now, Attitude &a);
@@ -74,6 +82,9 @@ private:
   bool _armed = true, _ground = false;
   std::deque<std::pair<double, Attitude>> _angles;
   double _next_angles = 0;
+  Course _course;
+  std::vector<Crossing> _passed;
+  int _crashed = -1;
   std::array<std::vector<Rgb>, 6> _walls;
   struct Box {
     Vec3 lo, hi;

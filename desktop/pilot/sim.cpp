@@ -11,6 +11,7 @@ constexpr double kSideM = 2.2, kBackM = 3, kCeilingM = 2.4;
 constexpr double kMetresPerTex = 4;
 // From two flights through the loops on 2026-12-30, with the loops as the ruler: it turns at 0.92 of the rate its Betaflight
 // curve asks for, and around a hover its thrust goes with what the motors are asked for to the power of 1.25.
+constexpr double kBallM = 0.055;  // the drone, ducts and all, as a ball: half of about 11 cm
 constexpr double kYawOfAsked = 0.92, kThrustPower = 1.25;
 }  // namespace
 
@@ -66,7 +67,12 @@ void SimDrone::step(double dt) {
     else return;
   }
   _v = _v + a * dt;
+  const Vec3 floor{0, 0, _set.height_m}, was = _x - floor;
   _x = _x + _v * dt;
+  if (!_course.loops().empty() && _crashed < 0) {
+    if (const auto loop = _course.hit(was, _x - floor, kBallM)) _crashed = *loop, _armed = false, _v = _v * -0.2;
+    else if (const auto c = _course.through(was, _x - floor)) _passed.push_back(*c);
+  }
   if (height() <= 0) {
     _x.z = _set.height_m, _v = {}, _ground = true;
   }

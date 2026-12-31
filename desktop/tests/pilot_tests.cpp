@@ -559,9 +559,41 @@ void card() {
   fs::remove_all(base);
 }
 
+// A loop half a metre ahead, its middle so far to the side of where the drone begins
+int through_a_loop(double aside, std::vector<Crossing> &passed) {
+  std::string line = "ring 0.015", why;
+  for (int i = 0; i < 8; i++) {
+    const double a = (i + 0.5) * kPi / 4;
+    line += " 0.5," + std::to_string(aside + 0.33 * std::cos(a)) + "," + std::to_string(-1 + 0.33 * std::sin(a));
+  }
+  const auto course = Course::read(line, why);
+  CHECK(course.has_value());
+  const Drone d = tested_air75();
+  SimDrone::Setup set;
+  set.draught = 0, set.off_level_roll = set.off_level_lean = 0, set.yaw_drift = 0;
+  SimDrone sim(d, set);
+  sim.set_course(*course);
+  Sticks s;
+  s.throttle = hover_throttle(d), s.pitch = 1500 + stick_for_lean(d, true, 6);
+  sim.sticks(0, s);
+  sim.run_to(1.6);
+  passed = sim.passed();
+  return sim.crashed();
+}
+void loops() {
+  std::vector<Crossing> passed;
+  SAME(through_a_loop(0, passed), -1);
+  CHECK(passed.size() == 1 && passed[0].loop == 0 && passed[0].way == 1);
+  SAME(through_a_loop(0.3, passed), 0);
+  CHECK(passed.empty());
+  SAME(through_a_loop(0.6, passed), -1);
+  CHECK(passed.empty());
+}
+
 }  // namespace
 
 int main() {
+  loops();
   drone(), needs_a_backup(), models_and_batteries(), whose(), kept(), card(), osd_volts(), words(), a_switch_with_a_middle();
   holds_and_lands(), gives_it_back(), sticks_move_it(), learns_level(), lands_blind(), only_when_all_is_well();
   return done("pilot");
