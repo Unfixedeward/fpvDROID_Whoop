@@ -9,6 +9,9 @@ namespace {
 constexpr double kStep = 0.002;
 constexpr double kSideM = 2.2, kBackM = 3, kCeilingM = 2.4;
 constexpr double kMetresPerTex = 4;
+// From two flights through the loops on 2026-12-30, with the loops as the ruler: it turns at 0.92 of the rate its Betaflight
+// curve asks for, and around a hover its thrust goes with what the motors are asked for to the power of 1.25.
+constexpr double kYawOfAsked = 0.92, kThrustPower = 1.25;
 }  // namespace
 
 SimDrone::SimDrone(const Drone &d, const Setup &s) : _drone(d), _set(s), _hover(hover_motor(d) * std::sqrt(s.heavier)), _dice(s.seed) {
@@ -44,7 +47,7 @@ void SimDrone::step(double dt) {
     _roll_rate += (k * (want_r - _roll) - _roll_rate) * dt / 0.03 + chance(rad(4)) * std::sqrt(dt);
     _lean_rate += (k * (want_l - _lean) - _lean_rate) * dt / 0.03 + chance(rad(4)) * std::sqrt(dt);
     _roll += _roll_rate * dt, _lean += _lean_rate * dt;
-    _yaw += rad(_set.yaw_drift + (s.yaw - 1500) / 500 * 70) * dt;
+    _yaw += rad(_set.yaw_drift + kYawOfAsked * yaw_rate_for_stick(_drone, s.yaw - 1500)) * dt;
   } else {
     _roll_rate = _lean_rate = 0;
     _roll *= 1 - 5 * dt, _lean *= 1 - 5 * dt;
@@ -52,7 +55,7 @@ void SimDrone::step(double dt) {
   const double asked = _armed ? motor_for_throttle(_drone, s.throttle) : 0;
   _motor += (asked - _motor) * dt / 0.04;
   const double h = std::max(height(), 0.);
-  double up = kGravity * (_motor / _hover) * (_motor / _hover) * (1 - 0.0011 * _t) * (1 + 0.12 * std::exp(-h / 0.06));
+  double up = kGravity * std::pow(_motor / _hover, kThrustPower) * (1 - 0.0011 * _t) * (1 + 0.12 * std::exp(-h / 0.06));
   const double most = std::sqrt(dt) * _set.draught * 1.3;
   _wind = _wind * (1 - dt / 0.8) + Vec3{chance(most), chance(most), chance(most * _set.bob)};
   const Vec3 push = body_to_world(_roll, _lean, _yaw) * Vec3{0, 0, -up};
